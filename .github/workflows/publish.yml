@@ -1,0 +1,30 @@
+name: Publish signed downloads
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  release:
+    if: github.event.created && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the signed package pair
+        run: |
+          openssl dgst -sha256 -verify update-public.pem -signature update.sig update.txt
+          sha256sum Ambilight-macOS.zip Ambilight-Windows11-x64.zip | cmp - SHA256SUMS
+          { printf '%s\n' "$GITHUB_REF_NAME"; cat SHA256SUMS; } | cmp - update.txt
+      - name: Publish downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Ambilight $GITHUB_REF_NAME" \
+            --notes "Universal macOS 13+ and Windows 11 x64. See the [installation and verification guide](https://github.com/$GITHUB_REPOSITORY#readme). Mac is ad hoc signed and not notarized. Windows is unsigned. The updater verifies both packages using the signed manifest." \
+            Ambilight-macOS.zip Ambilight-Windows11-x64.zip SHA256SUMS update.txt update.sig
