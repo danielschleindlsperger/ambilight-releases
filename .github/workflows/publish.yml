@@ -15,16 +15,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Verify the signed package pair
+      - name: Verify the signed packages
         run: |
+          test "$(wc -c < update.sig)" -eq 384
+          test "$(wc -c < SHA256SUMS.sig)" -eq 384
           openssl dgst -sha256 -verify update-public.pem -signature update.sig update.txt
-          sha256sum Ambilight-macOS.zip Ambilight-Windows11-x64.zip | cmp - SHA256SUMS
-          { printf '%s\n' "$GITHUB_REF_NAME"; cat SHA256SUMS; } | cmp - update.txt
+          openssl dgst -sha256 -verify update-public.pem -signature SHA256SUMS.sig SHA256SUMS
+          sha256sum Ambilight-macOS.zip Ambilight-Windows11-x64.zip Ambilight-Setup-x64.exe | cmp - SHA256SUMS
+          { printf '%s\n' "$GITHUB_REF_NAME"; head -n 2 SHA256SUMS; } | cmp - update.txt
       - name: Publish downloads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --title "Ambilight $GITHUB_REF_NAME" \
-            --notes "Universal macOS 13+ and Windows 11 x64. See the [installation and verification guide](https://github.com/$GITHUB_REPOSITORY#readme). Mac is ad hoc signed and not notarized. Windows is unsigned. The updater verifies both packages using the signed manifest." \
-            Ambilight-macOS.zip Ambilight-Windows11-x64.zip SHA256SUMS update.txt update.sig
+            --notes "For Windows 11 x64, download Ambilight-Setup-x64.exe. For macOS 13+, download Ambilight-macOS.zip. See the [installation and verification guide](https://github.com/$GITHUB_REPOSITORY#readme). Mac is ad hoc signed and not notarized. Windows is unsigned. The updater verifies both packages using the signed manifest." \
+            Ambilight-Setup-x64.exe Ambilight-macOS.zip Ambilight-Windows11-x64.zip SHA256SUMS SHA256SUMS.sig update.txt update.sig
