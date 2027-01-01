@@ -1,0 +1,3 @@
+v25
+aa283d1b7affcce9efaac920df48f559726711cfe2259576fc89884300fcb2e7  Ambilight-macOS.zip
+d0ff7dba6a5d30194d3e2a45a202f84e070f1ea38e6fa1ac3b698ae6b0eccf98  Ambilight-Windows11-x64.zip
